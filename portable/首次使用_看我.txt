@@ -1,0 +1,4 @@
+用法和 Fiji/ImageJ 一样: 把整个 Suite2pPortable 文件夹用 U 盘拷走, 放到任意盘 (如 D:\Suite2pPortable), 不要改名里面的 env 文件夹结构.
+第一次: 先双击 解压环境.bat (把 env-packed.zip 解压成 env 文件夹, 约 6-7GB, 只需一次, 不联网)
+之后每次: 双击 启动Suite2p.bat
+U 盘注意: 必须是 NTFS 或 exFAT 格式. FAT32 单文件不能超过 4GB, 拷大 zip 会失败; 拷已解压的文件夹或用分卷包可以避开.
