@@ -1,0 +1,38 @@
+name: Build Suite2p Portable cu128
+on:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: conda-incubator/setup-miniconda@v3
+        with:
+          auto-update-conda: true
+          python-version: "3.11"
+      - name: Build env and pack with conda-pack
+        shell: pwsh
+        run: |
+          conda create -y -p "$env:GITHUB_WORKSPACE\env" python=3.11 pip
+          conda run -p "$env:GITHUB_WORKSPACE\env" python -m pip install --upgrade pip
+          conda run -p "$env:GITHUB_WORKSPACE\env" python -m pip install "suite2p[gui]==1.1.0"
+          conda run -p "$env:GITHUB_WORKSPACE\env" python -m pip install --force-reinstall torch torchvision --index-url https://download.pytorch.org/whl/cu128
+          conda run -p "$env:GITHUB_WORKSPACE\env" python -c "import torch, suite2p; print(torch.__version__)"
+          conda install -y -n base conda-pack
+          conda pack -p "$env:GITHUB_WORKSPACE\env" -o "$env:GITHUB_WORKSPACE\env-packed.zip" --format zip
+          New-Item -ItemType Directory -Force -Path "$env:GITHUB_WORKSPACE\out\Suite2pPortable"
+          Copy-Item "$env:GITHUB_WORKSPACE\env-packed.zip" "$env:GITHUB_WORKSPACE\out\Suite2pPortable\env-packed.zip"
+          Copy-Item "$env:GITHUB_WORKSPACE\portable\*" "$env:GITHUB_WORKSPACE\out\Suite2pPortable\" -Recurse
+          Copy-Item "$env:GITHUB_WORKSPACE\README.md" "$env:GITHUB_WORKSPACE\out\Suite2pPortable\"
+      - name: Split into 1900MB parts
+        shell: pwsh
+        run: |
+          cd "$env:GITHUB_WORKSPACE\out"
+          7z a -v1900m Suite2pPortable-v1.1.0-cu128.7z Suite2pPortable
+          dir
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Suite2pPortable-parts
+          path: out/*.7z.*
+          retention-days: 14
