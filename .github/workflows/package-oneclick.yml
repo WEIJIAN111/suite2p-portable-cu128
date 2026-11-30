@@ -1,0 +1,50 @@
+name: Package OneClick EXE
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  package:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download tested portable artifact from build #4
+        uses: actions/download-artifact@v4
+        with:
+          name: Suite2pPortable-parts
+          run-id: 46406336582
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: parts
+      - name: Assemble folder with launchers and build SFX exe
+        shell: pwsh
+        run: |
+          cd parts
+          7z x Suite2pPortable-v1.1.0-cu128.7z.001 -o"$env:GITHUB_WORKSPACE\pkg"
+          cd "$env:GITHUB_WORKSPACE"
+          Copy-Item "portable\*" "pkg\Suite2pPortable\" -Recurse -Force
+          dir "pkg\Suite2pPortable"
+          $cfg = @"
+          ;!@Install@!UTF-8!
+          Title="Suite2p Portable"
+          RunProgram="Suite2pPortable\\setup-env.bat"
+          ;!@InstallEnd@!
+          "@
+          Set-Content -Path sfx-config.txt -Value $cfg -Encoding UTF8
+          cd pkg
+          7z a -mx=1 "$env:GITHUB_WORKSPACE\archive.7z" Suite2pPortable
+          cd "$env:GITHUB_WORKSPACE"
+          cmd /c copy /b "C:\Program Files\7-Zip\7z.sfx" + sfx-config.txt + archive.7z Suite2pPortable-OneClick.exe
+          (Get-Item Suite2pPortable-OneClick.exe).Length
+      - name: Publish to GitHub Release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create v1.1.0-portable Suite2pPortable-OneClick.exe --title "Suite2p Portable v1.1.0 (cu128) OneClick" --notes "One-click self-extracting portable package. Download the EXE, double-click it, wait for extraction and environment setup to finish, then double-click start-suite2p.bat inside the Suite2pPortable folder. Windows SmartScreen: More info, then Run anyway. RTX 5060 needs NVIDIA driver 577 or newer."
+      - name: Backup artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Suite2pPortable-OneClick
+          path: Suite2pPortable-OneClick.exe
+          retention-days: 14
