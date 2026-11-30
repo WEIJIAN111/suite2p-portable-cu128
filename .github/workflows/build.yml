@@ -20,7 +20,7 @@ jobs:
           conda run -p "$env:GITHUB_WORKSPACE\env" python -m pip install --force-reinstall torch torchvision --index-url https://download.pytorch.org/whl/cu128
           conda run -p "$env:GITHUB_WORKSPACE\env" python -c "import torch, suite2p; print(torch.__version__)"
           conda install -y -n base conda-pack
-          conda pack -p "$env:GITHUB_WORKSPACE\env" -o "$env:GITHUB_WORKSPACE\env-packed.zip" --format zip
+          conda run -n base conda-pack -p "$env:GITHUB_WORKSPACE\env" -o "$env:GITHUB_WORKSPACE\env-packed.zip" --format zip
           New-Item -ItemType Directory -Force -Path "$env:GITHUB_WORKSPACE\out\Suite2pPortable"
           Copy-Item "$env:GITHUB_WORKSPACE\env-packed.zip" "$env:GITHUB_WORKSPACE\out\Suite2pPortable\env-packed.zip"
           Copy-Item "$env:GITHUB_WORKSPACE\portable\*" "$env:GITHUB_WORKSPACE\out\Suite2pPortable\" -Recurse
